@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<title>ゴールド手帳の設計</title>
+<meta name="claude:search" content="XAUUSD（ゴールド）のトレード支援アプリの段階1設計書。触れる画面の試作（ホーム、分析、収支カレンダー、成績、設定）、残高1万円での口座タイプ別のリスク、データ取得先の比較、データベース設計、月額費用の見込みをまとめたページ。金色の帯の上に暗い色のアプリ画面が載る。トレード日記、FX収支カレンダー、ロット計算の設計資料とも呼べる。">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=IBM+Plex+Sans+JP:wght@400;500;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#14130f);--ink:light-dark(#17150f,#f3efe2);--sub:light-dark(#5d584a,#b3ac98);--gold:light-dark(#e6c04c,#4a3a0c);--gink:light-dark(#17150f,#fbeec2);--line:light-dark(#d9d3c0,#3a3628);--soft:light-dark(#faf3da,#211e14);--act:light-dark(#0b5d63,#7fd0d2);--p:#17191c;--p2:#212428;--p3:#2d3136;--t:#f2f1ec;--m:#aeb0ab;--up:#3ecf8e;--dn:#f0676b}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 "IBM Plex Sans JP","Hiragino Sans","Noto Sans JP",sans-serif;overflow-x:clip}
+h1{font:400 clamp(32px,5vw,50px)/1.12 "Dela Gothic One","IBM Plex Sans JP",sans-serif;margin:0 0 18px;text-wrap:balance;word-break:auto-phrase}
+h2{font-size:clamp(24px,3vw,32px);line-height:1.3;margin:0 0 14px;text-wrap:balance;word-break:auto-phrase}h3{font-size:18px;margin:0 0 4px;line-height:1.45}p{margin:0 0 12px;max-width:44em}
+a{color:var(--act)}.band{padding:clamp(28px,4.5vw,60px) max(5vw,16px)}.in{max-width:1180px;margin:auto}
+.scroll,pre{overflow-x:auto}button{font:inherit;color:inherit;cursor:pointer}:focus-visible{outline:3px solid var(--act);outline-offset:2px}
+.hero{background:var(--gold);color:var(--gink)}.hg{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:clamp(24px,5vw,72px);align-items:center}
+.hg.pc{grid-template-columns:minmax(0,1fr)}.facts{display:grid;gap:0;margin:22px 0 24px;padding:0;list-style:none;border-top:2px solid currentColor}
+.facts li{display:grid;grid-template-columns:7.5em 1fr;gap:12px;padding:10px 0;border-bottom:1px solid color-mix(in srgb,currentColor 30%,transparent)}.facts b{font-size:20px;line-height:1.4}
+.pc .facts{grid-template-columns:repeat(3,minmax(0,1fr));gap:0 24px}.pc .facts li{display:block}.pc .facts b{display:block}
+.sw{display:inline-flex;border:2px solid currentColor;border-radius:8px;overflow:hidden}.sw button{border:0;background:none;min-height:44px;padding:0 18px;font-weight:700}.sw [aria-pressed=true]{background:var(--gink);color:var(--gold)}
+.dev{container-type:inline-size;background:var(--p);color:var(--t);color-scheme:dark;border-radius:26px;overflow:hidden;box-shadow:0 0 0 7px #0b0c0d,0 26px 50px -18px rgb(0 0 0/.55);width:100%;margin-inline:auto;font-size:15px;line-height:1.55}
+.dev:focus-within{--act:#fff}.app{display:grid;grid-template-rows:auto 640px auto}.app header{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:12px 16px;background:var(--p2);font-weight:700}.app header span{font-weight:400;font-size:13px;color:#17150f;background:#f3dc92;border-radius:4px;padding:1px 8px}
+.app nav{display:grid;grid-template-columns:repeat(5,1fr);background:var(--p2)}.app nav button{border:0;background:none;color:var(--m);min-height:56px;font-size:13px;display:grid;place-items:center;align-content:center;gap:2px;padding:0}.app nav button{white-space:nowrap;letter-spacing:-.04em}.app nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}.app nav [aria-current=true]{color:var(--t);box-shadow:inset 0 3px #f3dc92}
+.view{overflow-y:auto;padding:16px;display:grid;gap:12px;align-content:start}.view[hidden]{display:none}.c{background:var(--p2);border-radius:12px;padding:14px}.c h4{margin:0 0 6px;font-size:14px;font-weight:500;color:var(--m)}.dev p{margin:0}.n{font-variant-numeric:tabular-nums}.big{font-size:32px;font-weight:700;line-height:1.2}.m{color:var(--m);font-size:13px}.up{color:var(--up)}.dn{color:var(--dn)}
+.row{display:flex;justify-content:space-between;gap:10px;align-items:baseline;flex-wrap:wrap}.kv{display:grid;grid-template-columns:1fr 1fr;gap:10px}.kv b{display:block;font-size:19px}
+.sc{display:grid;grid-template-columns:7.2em 1fr 3.4em;gap:8px;align-items:center;font-size:13px;padding:4px 0}.sc i{display:block;height:10px;border-radius:3px;background:var(--p3);position:relative}.sc i::after{content:"";position:absolute;left:50%;top:-3px;bottom:-3px;width:1px;background:var(--m)}.sc u{position:absolute;top:0;bottom:0;border-radius:3px}.sc b{text-align:right}
+.f{display:grid;grid-template-columns:1fr 1fr;gap:10px}.f label{font-size:13px;color:var(--m)}.f input,.f select{width:100%;min-height:44px;font:16px "IBM Plex Sans JP",sans-serif;background:var(--p);color:var(--t);border:1px solid #5a5f64;border-radius:8px;padding:0 10px}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;text-align:center}.cal span{font-size:13px;color:var(--m)}.cal button{border:0;border-radius:6px;min-height:54px;padding:4px 0;background:var(--p2);font-size:13px;line-height:1.35;letter-spacing:-.03em}.cal button[aria-pressed=true]{outline:2px solid #f3dc92;outline-offset:-2px}.cal b{display:block;font-weight:500}
+.tr{border-top:1px solid var(--p3);padding:10px 0 2px;margin-top:8px}.tag{display:inline-block;border:1px solid #5a5f64;border-radius:4px;padding:0 6px;font-size:13px;margin:4px 4px 0 0}
+summary{cursor:pointer;padding:10px 0}.dev summary{min-height:44px;display:flex;align-items:center;gap:8px;list-style:none;padding:0}.dev summary::-webkit-details-marker{display:none}.dev details p{padding-bottom:6px}.dev summary::after{content:"＋";margin-left:auto;color:var(--m)}.dev [open]>summary::after{content:"−"}
+#eq{display:block;width:100%;height:170px;touch-action:pan-y}#tip{min-height:22px}
+@container(max-width:350px){.view{padding:10px}.cal{gap:2px}}
+@container(min-width:700px){.app{grid-template-columns:150px 1fr;grid-template-rows:auto 620px}.app header{grid-column:1/-1}.app nav{grid-column:1;grid-row:2;grid-template-columns:1fr;align-content:start;padding-top:8px}.app nav button{grid-auto-flow:column;justify-content:start;gap:10px;padding:0 16px;font-size:15px}.app nav [aria-current=true]{box-shadow:inset 3px 0 #f3dc92;background:var(--p3)}.view{grid-column:2;grid-row:2;grid-template-columns:1fr 1fr;padding:20px}.wide{grid-column:1/-1}.cal button{min-height:62px}}
+.jump{display:flex;gap:22px;padding:14px max(5vw,16px);border-bottom:1px solid var(--line);white-space:nowrap}.jump a{flex:none;font-weight:500}
+table{border-collapse:collapse;width:100%;font-size:15px}th,td{text-align:left;vertical-align:top;padding:12px 14px 12px 0;border-bottom:1px solid var(--line)}th{color:var(--sub);font-weight:500;font-size:14px}td:first-child{font-weight:700}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px clamp(24px,5vw,72px)}.soft{background:var(--soft)}.fix p{color:var(--sub)}
+.sma{display:grid;gap:10px;margin:18px 0 34px}.sma div{display:grid;grid-template-columns:11em 1fr;gap:14px;align-items:center}.sma i{display:flex;align-items:center;justify-content:flex-end;height:48px;padding-right:12px;font:700 20px "IBM Plex Sans JP",sans-serif;font-variant-numeric:tabular-nums;border-radius:0 4px 4px 0}
+.cost{display:grid;gap:12px;margin:20px 0}.cost div{display:grid;grid-template-columns:12em 1fr;gap:14px;align-items:center}.cost i{display:block;height:26px;background:var(--gold);border-radius:0 4px 4px 0;min-width:3px}.cost span{display:grid;grid-template-columns:minmax(0,1fr) 8.5em;gap:12px;align-items:center;font-weight:700;font-variant-numeric:tabular-nums}
+pre{background:var(--p);color:var(--t);padding:16px;border-radius:8px;font:13px/1.6 ui-monospace,Menlo,monospace;max-height:460px;margin:8px 0}.btn{border:2px solid currentColor;background:none;border-radius:8px;min-height:44px;padding:0 16px;font-weight:700}
+.ask{counter-reset:a;list-style:none;padding:0;margin:0;display:grid;gap:18px}.ask{grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}.ask li{border-top:2px solid currentColor;padding-top:12px}.ask p{margin:0}
+@media(max-width:920px){.hg{grid-template-columns:minmax(0,1fr)}.dev{max-width:400px}.pc .dev{max-width:none}}
+@media(max-width:760px){.sw{display:none}.two{grid-template-columns:minmax(0,1fr)}.pc .facts{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.sma div,.cost div{grid-template-columns:minmax(0,1fr);gap:2px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:6em}.stack td::before{content:attr(data-l);float:inline-start;width:5.5em;margin-inline-start:-6em;color:var(--sub);font-weight:400}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head><body>
+
+<div class="band hero"><div class="in hg" id="hg"><div>
+<h1>データ代0円で作れる見込み</h1>
+<p>XAUUSDトレード支援アプリの段階1です。アプリの画面は触れます。タブの切り替え、カレンダーの日付、ロット計算を試してください。</p>
+<ul class="facts"><li><b>月0円</b><span>公開場所、データベース、価格、経済指標。AIのニュース分析だけ使った分の料金がかかります</span></li><li><b>1か所で取得</b><span>金の価格、ドル指数、USDJPY、経済指標を、登録なしのAPIから取れることを実際に確認しました</span></li><li><b>12項目合格</b><span>データベース設計は、損益計算とアクセス制限のテストを通しました</span></li></ul>
+<div class="sw" role="group" aria-label="画面の大きさ"><button id="sp" aria-pressed="true">スマホ</button><button id="pc" aria-pressed="false">PC</button></div>
+</div>
+<div class="dev"><div class="app"><header>ゴールド手帳（仮）<span>サンプル（架空の数字）</span></header>
+<div class="view" id="v0">
+<div class="c"><div class="row"><h4>XAUUSD</h4><span class="m">最終更新 12/28 23:40</span></div><div class="row"><span class="big n">3,591.60</span><span class="dn n">-30.80（-0.85%）</span></div></div>
+<div class="c"><h4>総合判定（参考情報）</h4><div class="row"><span class="big" id="vd"></span><span class="n" id="vt"></span></div><p id="why" style="margin-top:6px"></p><p class="m" style="margin-top:6px">有効期限 翌3:40まで。利益を保証するものではありません</p></div>
+<div class="c"><div class="kv"><div><h4>今日の損益</h4><b class="n" id="today"></b></div><div><h4>今月の損益</h4><b class="n" id="month"></b></div><div><h4>今日の損失上限まで</h4><b class="n" id="room"></b></div><div><h4>米雇用統計まで</h4><b class="n">10日22時間</b></div></div></div>
+<div class="c"><h4>ロット計算（実際に計算します）</h4><div class="f"><label style="grid-column:1/-1">口座タイプ<select id="acc"><option value="1,0.1">マイクロ（最小0.1＝0.1オンス）</option><option value="1,0.01">マイクロ（最小0.01＝0.01オンス）</option><option value="100,0.01">スタンダード（最小0.01＝1オンス）</option></select></label><label>口座残高（円）<input id="bal" inputmode="numeric" value="10000"></label><label>許容リスク（%）<input id="rsk" inputmode="decimal" value="1"></label><label>損切り幅（ドル）<input id="slw" inputmode="decimal" value="21"></label><label>USDJPY<input id="fx" inputmode="decimal" value="162.65"></label></div><p id="lot" style="margin-top:10px" aria-live="polite"></p></div>
+</div>
+<div class="view" id="v1" hidden>
+<div class="c"><h4>点数の内訳</h4><div id="sc"></div><p class="m" style="margin-top:6px">損切りの目安 13.80ドル、利確の目安 27.60ドル（1時間足ATR 9.20から計算）</p></div>
+<div class="c"><h4>この判定が崩れるとき</h4><p>4時間足が移動平均線の上に戻る、またはドル指数が前日より下がると「様子見」になります。</p></div>
+<div class="c wide"><h4>ニュース</h4><div id="news"></div></div>
+<div class="c wide"><h4>判定の答え合わせ（24時間後）</h4><div class="kv"><div><b class="n">57%</b><span class="m">当たり8、外れ6、引き分け4</span></div><div><b class="n">36%</b><span class="m">同じ時刻に常に買った場合</span></div></div><p class="m" style="margin-top:6px">18件：件数不足のため参考値</p></div>
+</div>
+<div class="view" id="v2" hidden><div class="wide"><div class="row" style="margin-bottom:10px"><b style="font-size:20px">2026年12月</b><span class="n" id="cs"></span></div><div class="cal" id="cal"></div></div><div class="c wide" id="day" aria-live="polite"></div></div>
+<div class="view" id="v3" hidden><div class="c wide"><h4>今月の資産の推移（円）</h4><svg id="eq" role="img" aria-label="今月の口座残高の推移"></svg><p class="m n" id="tip"></p></div><div class="c wide"><div class="kv" id="st"></div></div><div class="c"><h4>曜日別の損益</h4><div id="wd"></div></div><div class="c"><h4>判定に従ったか</h4><div id="fl"></div></div></div>
+<div class="view" id="v4" hidden><div class="c"><h4>口座</h4><div id="s1"></div></div><div class="c"><h4>ルール</h4><div id="s2"></div></div><div class="c wide"><h4>データ</h4><p>CSVの読み込みと書き出し、全データの保存と復元、サンプルの一括削除、判定の配点の変更をここに置きます。</p></div></div>
+<nav id="nav" aria-label="アプリの画面"></nav></div></div>
+</div></div>
+<nav class="jump scroll" aria-label="このページの内容"><a href="#risk">残高とリスク</a><a href="#ask">決めてほしいこと</a><a href="#data">データの取得先</a><a href="#found">見つけた問題</a><a href="#cost">費用</a><a href="#db">データベース</a><a href="#next">今後の段階</a></nav>
+
+<section class="band" id="risk"><div class="in"><h2>残高1万円なら、マイクロ口座が前提</h2>
+<p>1回の取引で損切りになったときの損失です。損切り幅は、2026年12月28日の1時間足の値動き（ATR 14.0ドル）の1.5倍、21ドルで計算しました。</p>
+<div class="cost"><div>スタンダード 0.01ロット<span><i style="width:100%"></i>3,416円（34%）</span></div><div>マイクロ 0.1ロット<span><i style="width:10%"></i>342円（3.4%）</span></div><div>マイクロ 0.01ロット<span><i style="width:1%"></i>34円（0.3%）</span></div></div>
+<p>スタンダード口座だと、3回続けて負けると残高がほぼなくなります。リスク1%（100円）を守れるのは、マイクロ口座で0.01ロットから注文できる場合だけです。</p>
+<p>マイクロ口座の最小ロットは、解説サイトによって0.1と0.01に分かれています。XM公式のページはこちらから開けなかったため、MT4／MT5の銘柄「GOLDmicro」の仕様で確認してください。アプリの初期値は、厳しいほうの0.1にしました。</p></div></section>
+<section class="band" id="ask" style="padding-top:0"><div class="in"><h2>段階2の前に決めてほしいこと</h2><ol class="ask">
+<li><h3>1回の取引を持つ時間</h3><p>数分、数時間、数日のどれに近いですか。数日なら、損切り幅を日足（約135ドル）で考えるので、0.1ロットでも損失は約2,200円、残高の22%になります。</p></li>
+<li><h3>コードの保存場所</h3><p>GitHubに非公開のリポジトリを作るのがおすすめです。今の作業場所は一時的なもので、保存しないと消えます。</p></li>
+<li><h3>AIのモデル</h3><p>段階5まで決めなくて大丈夫です。安いモデルなら月30円ほど、性能重視なら月1,100円ほどの見込みです。</p></li></ol></div></section>
+
+<section class="band soft" id="data"><div class="in"><h2>価格はbiquote、金利はFREDから取る</h2>
+<p>2026年12月28日に、公式ページの記載と実際の応答を確認した結果です。</p>
+<table class="stack"><thead><tr><th>データ</th><th>採用</th><th>確認できたこと</th><th>弱点と予備</th></tr></thead><tbody>
+<tr><td>金、ドル指数、USDJPY</td><td><a href="https://biquote.io/docs/">biquote</a></td><td>登録もキーも不要。確定した足は1時間足168本、4時間足180本、日足499本。必要な計算にはすべて足ります。保存と自作アプリでの利用は規約で認められています</td><td>無料なので稼働の保証がなく、価格は参考値です。止まったら手入力に切り替えます</td></tr>
+<tr><td>経済指標</td><td><a href="https://biquote.io/guides/economic-calendar-api.html">biquote</a></td><td>前回、予想、結果と発表時刻つき。1か月先の雇用統計とCPIの予定も入っていました</td><td>予想や結果が空の指標があります。空のときは点数に入れません</td></tr>
+<tr><td>米10年実質利回り</td><td><a href="https://fred.stlouisfed.org/series/DFII10">FRED</a></td><td>系列DFII10を取得できました。キーは無料、1分120回まで</td><td>数営業日遅れます。12月28日時点の最新は22日分でした。画面にデータの日付を出します</td></tr>
+<tr><td>ニュース</td><td><a href="https://www.alphavantage.co/documentation/">Alpha Vantage</a>と<a href="https://www.federalreserve.gov/feeds/feeds.htm">FRB公式</a></td><td>Alpha Vantageは無料で1日25回まで。1時間に1回の取得なら収まります。FRBの発表は公式RSSから取れました</td><td>無料キーで金融政策の記事が十分に取れるかは、段階5の最初に確認します</td></tr></tbody></table>
+<h3 style="margin-top:32px">使わないことにしたもの</h3>
+<p><a href="https://twelvedata.com/pricing">Twelve Data</a>は、無料プランだと金を含むコモディティの価格が対象外です。<a href="https://goldprice.dev/docs/historical">goldprice.dev</a>の無料枠は日足30日分だけで、1時間足がありません。GoogleニュースのRSSは内容は良いものの、個人のフィードリーダー以外での利用が禁止されています。</p></div></section>
+
+<section class="band" id="found"><div class="in"><h2>そのまま使うと、200日線が約85ドルずれる</h2>
+<p>日足に、日曜深夜（UTC）の1時間だけの足が混ざっていました。1日分として数えると平均の期間が短くなるので、月曜の足に合体させてから計算します。</p>
+<div class="sma"><div><span>そのまま計算</span><i style="width:88%;background:var(--line)">4,159.7</i></div><div><span>日曜を月曜に合体</span><i style="width:89.8%;background:var(--gold);color:var(--gink)">4,244.3</i></div></div>
+<div class="two fix"><div><h3>1時間足は約1週間で消える</h3><p>アプリを1週間以上開かないと答え合わせができなくなるため、毎日1回サーバーで自動保存します。</p></div><div><h3>無料の自動実行は1日1回</h3><p>Vercelの無料プランの制限です。4時間ごとの判定保存は、データベース側の定期実行で動かす予定です。使えない場合は、アプリを開いた時だけの保存になります。</p></div><div><h3>無料のデータベースは1週間使わないと止まる</h3><p>毎日の自動保存が利用として数えられる見込みですが、公式の保証はありません。止まっても管理画面から再開できます。自動バックアップも付かないため、書き出し機能を早めに作ります。</p></div><div><h3>時刻は夏時間で1時間ずれる</h3><p>米雇用統計の発表は、冬は22:30、夏は21:30です。時刻はUTCで保存し、ニューヨーク時間を基準に自動で切り替えます。</p></div></div></div></section>
+
+<section class="band hero" id="cost"><div class="in"><h2>お金がかかるのはAIの分析だけ</h2>
+<p>公開場所のVercel、データベースのSupabase、価格と指標のデータは無料枠に収まります。AIは1日40記事、月22日で計算した見込みです。</p>
+<div class="cost" id="ai" style="--gold:var(--gink)"></div>
+<p>1記事あたり入力500、出力300トークン、1ドル162.6円として計算しました。実際の額は記事の長さで変わります。1日の利用回数に上限をつけるので、使いすぎは防げます。Vercelの無料プランは個人の非商用に限られるため、他の人に有料で使わせる場合は見直しが必要です。</p></div></section>
+
+<section class="band" id="db"><div class="in"><h2>記録は本人だけが見られ、判定は消せない</h2>
+<div class="two fix"><div><h3>取引の記録</h3><p>設定、取引、決済、チャート画像、入出金、1日のメモ。決済を取引と分けたので、分割決済ができます。</p></div><div><h3>市場のデータ</h3><p>足、実質利回り、経済指標、ニュース。サーバーだけが書き込み、保存して使い回します。</p></div><div><h3>判定と答え合わせ</h3><p>配点の設定、判定、1・4・24時間後の結果。数日持つ場合は24・72・120時間後に変えられます。変更と削除はデータベースが拒否します。</p></div><div><h3>テストした内容</h3><p>仕様書のテスト1〜3の損益（+85、−30、合計+55ドル）、分割決済の円換算、日付の区切り2種類、決済ロットの超過、判定の変更と削除、他人のデータの読み書き。</p></div></div>
+<details style="margin-top:18px"><summary><b>データベースの設計図（SQL）を見る</b></summary><button class="btn" id="cp">コピー</button><pre id="sql" tabindex="0">-- XAUUSD トレード支援アプリ：データベース設計（Supabase / PostgreSQL）
+-- 時刻はすべてUTC(timestamptz)で保存し、表示するときに日本時間へ変換する。
+-- 利用者が書き込むテーブルは、行レベルセキュリティ(RLS)で本人だけが読み書きできる。
+
+-- 1. 設定 ------------------------------------------------------------
+create table settings (
+  user_id uuid primary key references auth.users on delete cascade,
+  trade_style text not null default &#x27;day&#x27; check (trade_style in (&#x27;scalp&#x27;,&#x27;day&#x27;,&#x27;swing&#x27;)),
+  account_currency text not null default &#x27;JPY&#x27; check (account_currency in (&#x27;JPY&#x27;,&#x27;USD&#x27;)),
+  initial_balance numeric(16,2) not null default 10000 check (initial_balance &gt; 0),
+  contract_size numeric(12,4) not null default 1 check (contract_size &gt; 0),
+  min_lot numeric(8,4) not null default 0.1 check (min_lot &gt; 0),
+  -- 初期値はマイクロ口座(1ロット=1オンス)。スタンダード口座は 100 と 0.01
+  risk_pct numeric(5,2) not null default 1 check (risk_pct &gt; 0 and risk_pct &lt;= 100),
+  daily_loss_pct numeric(5,2) not null default 3 check (daily_loss_pct &gt; 0 and daily_loss_pct &lt;= 100),
+  max_loss_streak int not null default 3 check (max_loss_streak &gt; 0),
+  max_trades_per_day int not null default 5 check (max_trades_per_day &gt; 0),
+  monthly_goal numeric(16,2),
+  day_boundary text not null default &#x27;jst_midnight&#x27; check (day_boundary in (&#x27;jst_midnight&#x27;,&#x27;ny_close&#x27;)),
+  ai_daily_limit int not null default 20 check (ai_daily_limit &gt;= 0),
+  updated_at timestamptz not null default now()
+);
+
+-- 2. 取引（1つのポジション）と決済（分割決済に対応） ------------------
+create table trades (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users on delete cascade,
+  side smallint not null check (side in (1,-1)),          -- 買い=1 / 売り=-1
+  lots numeric(10,4) not null check (lots &gt; 0),
+  contract_size numeric(12,4) not null check (contract_size &gt; 0), -- 当時の値を残す
+  entry_at timestamptz not null,
+  entry_price numeric(12,3) not null check (entry_price &gt; 0),
+  stop_loss numeric(12,3), take_profit numeric(12,3),
+  reason_tags text[] not null default &#x27;{}&#x27;,
+  emotion_tags text[] not null default &#x27;{}&#x27;,
+  followed_rules boolean,
+  reflection text,
+  signal_id uuid,                                         -- エントリー時の判定
+  source text not null default &#x27;manual&#x27; check (source in (&#x27;manual&#x27;,&#x27;csv&#x27;)),
+  broker_ticket text,
+  created_at timestamptz not null default now(),
+  unique (user_id, broker_ticket)                         -- 二重取り込みの防止
+);
+
+create table trade_exits (
+  id uuid primary key default gen_random_uuid(),
+  trade_id uuid not null references trades on delete cascade,
+  user_id uuid not null references auth.users on delete cascade,
+  exit_at timestamptz not null,
+  exit_price numeric(12,3) not null check (exit_price &gt; 0),
+  lots numeric(10,4) not null check (lots &gt; 0),
+  commission_usd numeric(12,2) not null default 0,        -- 払った額を正の数で
+  swap_usd numeric(12,2) not null default 0,              -- 受取は正、支払は負
+  usdjpy numeric(10,4) check (usdjpy &gt; 0),
+  pnl_override numeric(16,2)                              -- 口座通貨での手入力
+);
+
+create table trade_images (
+  id uuid primary key default gen_random_uuid(),
+  trade_id uuid not null references trades on delete cascade,
+  user_id uuid not null references auth.users on delete cascade,
+  storage_path text not null
+);
+
+-- 決済ロットの合計がエントリーのロットを超えないようにする
+create function check_exit_lots() returns trigger language plpgsql as $$
+declare total numeric; entry numeric;
+begin
+  select lots into entry from trades where id = new.trade_id for update;
+  select coalesce(sum(lots),0) into total from trade_exits where trade_id = new.trade_id and id &lt;&gt; new.id;
+  if total + new.lots &gt; entry then
+    raise exception &#x27;決済ロットの合計(%)がエントリー(%)を超えています&#x27;, total + new.lots, entry;
+  end if;
+  return new;
+end $$;
+create trigger trade_exits_lots before insert or update on trade_exits
+  for each row execute function check_exit_lots();
+
+-- 3. 入出金と、1日のメモ ---------------------------------------------
+create table cash_flows (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users on delete cascade,
+  at timestamptz not null, amount numeric(16,2) not null check (amount &lt;&gt; 0), note text
+);
+create table day_notes (
+  user_id uuid not null references auth.users on delete cascade,
+  day date not null, body text not null, primary key (user_id, day)
+);
+
+-- 4. 市場データ（サーバーだけが書き込む） ----------------------------
+create table price_bars (
+  symbol text not null, timeframe text not null check (timeframe in (&#x27;1h&#x27;,&#x27;4h&#x27;,&#x27;1d&#x27;)),
+  open_at timestamptz not null,
+  open numeric(12,4) not null, high numeric(12,4) not null, low numeric(12,4) not null, close numeric(12,4) not null,
+  source text not null, fetched_at timestamptz not null default now(),
+  primary key (symbol, timeframe, open_at),
+  check (high &gt;= greatest(open,close) and low &lt;= least(open,close))
+);
+create table macro_values (
+  series text not null, day date not null, value numeric(12,4) not null,
+  source text not null, fetched_at timestamptz not null default now(), primary key (series, day)
+);
+create table economic_events (
+  id text primary key, at timestamptz not null, exact_time boolean not null default true,
+  name text not null, country text not null, impact smallint not null check (impact between 1 and 5),
+  previous numeric, forecast numeric, actual numeric, unit text,
+  source text not null, fetched_at timestamptz not null default now()
+);
+create table news_items (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid references auth.users on delete cascade,   -- 自分で貼り付けた記事だけ入る
+  event_key text,                                         -- 同じ出来事をまとめる印
+  title text not null, url text, publisher text, published_at timestamptz not null,
+  summary text, direction text check (direction in (&#x27;up&#x27;,&#x27;neutral&#x27;,&#x27;down&#x27;,&#x27;unknown&#x27;)),
+  impact smallint check (impact between 1 and 5),
+  reasoning text, counter_case text, analyzed_at timestamptz, ai_model text
+);
+create unique index news_url_shared on news_items (url) where user_id is null;
+
+-- 5. 判定と答え合わせ（追加だけできる。変更・削除はできない） --------
+create table score_configs (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users on delete cascade,
+  config jsonb not null, created_at timestamptz not null default now()
+);
+create table signals (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users on delete cascade,
+  config_id uuid not null references score_configs,
+  at timestamptz not null default now(), expires_at timestamptz not null,
+  price numeric(12,3) not null, atr_1h numeric(12,4) not null check (atr_1h &gt; 0),
+  score_a numeric(6,2), score_b numeric(6,2), score_c numeric(6,2), total numeric(6,2),
+  verdict text not null check (verdict in (&#x27;strong_buy&#x27;,&#x27;buy&#x27;,&#x27;wait&#x27;,&#x27;sell&#x27;,&#x27;strong_sell&#x27;)),
+  wait_reason text, is_reference boolean not null default false,
+  reasons jsonb not null, breakdown jsonb not null
+);
+create table signal_results (
+  signal_id uuid not null references signals,
+  horizon_h smallint not null check (horizon_h in (1,4,24,72,120)), -- 数日持つ場合は24・72・120で評価
+  evaluated_at timestamptz not null, price numeric(12,3) not null,
+  outcome text not null check (outcome in (&#x27;hit&#x27;,&#x27;miss&#x27;,&#x27;draw&#x27;,&#x27;not_scored&#x27;)),
+  always_buy_outcome text not null check (always_buy_outcome in (&#x27;hit&#x27;,&#x27;miss&#x27;,&#x27;draw&#x27;)),
+  primary key (signal_id, horizon_h)
+);
+alter table trades add foreign key (signal_id) references signals;
+
+create function forbid_change() returns trigger language plpgsql as $$
+begin raise exception &#x27;保存した判定は変更・削除できません&#x27;; end $$;
+create trigger signals_locked before update or delete on signals for each row execute function forbid_change();
+create trigger results_locked before update or delete on signal_results for each row execute function forbid_change();
+
+create table ai_usage (
+  user_id uuid not null references auth.users on delete cascade,
+  day date not null, calls int not null default 0, primary key (user_id, day)
+);
+
+-- 6. 損益の計算 ------------------------------------------------------
+create view exit_pnl with (security_invoker = true) as
+select e.id, e.trade_id, e.user_id, e.exit_at, e.lots,
+  case s.day_boundary
+    when &#x27;ny_close&#x27; then ((e.exit_at at time zone &#x27;America/New_York&#x27;) + interval &#x27;7 hours&#x27;)::date
+    else (e.exit_at at time zone &#x27;Asia/Tokyo&#x27;)::date end as day,
+  x.usd as pnl_usd,
+  coalesce(e.pnl_override, round(case s.account_currency when &#x27;JPY&#x27; then x.usd * e.usdjpy else x.usd end, 2)) as pnl
+from trade_exits e
+join trades t on t.id = e.trade_id
+join settings s on s.user_id = e.user_id
+cross join lateral (select round((e.exit_price - t.entry_price) * e.lots * t.contract_size * t.side
+  - e.commission_usd + e.swap_usd, 2) as usd) x;
+
+create view daily_pnl with (security_invoker = true) as
+select user_id, day, sum(pnl) as pnl, count(distinct trade_id) as trades from exit_pnl group by user_id, day;
+
+-- 7. 索引とアクセス制限 ----------------------------------------------
+create index on trades (user_id, entry_at desc);
+create index on trade_exits (user_id, exit_at desc);
+create index on trade_exits (trade_id);
+create index on news_items (published_at desc);
+create index on economic_events (at);
+create index on signals (user_id, at desc);
+
+do $$ declare t text; begin
+  foreach t in array array[&#x27;settings&#x27;,&#x27;trades&#x27;,&#x27;trade_exits&#x27;,&#x27;trade_images&#x27;,&#x27;cash_flows&#x27;,&#x27;day_notes&#x27;] loop
+    execute format(&#x27;alter table %I enable row level security&#x27;, t);
+    execute format(&#x27;create policy own on %I for all to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid())&#x27;, t);
+  end loop;
+  foreach t in array array[&#x27;score_configs&#x27;,&#x27;signals&#x27;,&#x27;ai_usage&#x27;] loop
+    execute format(&#x27;alter table %I enable row level security&#x27;, t);
+    execute format(&#x27;create policy own_read on %I for select to authenticated using (user_id = auth.uid())&#x27;, t);
+  end loop;
+  foreach t in array array[&#x27;price_bars&#x27;,&#x27;macro_values&#x27;,&#x27;economic_events&#x27;] loop
+    execute format(&#x27;alter table %I enable row level security&#x27;, t);
+    execute format(&#x27;create policy read_all on %I for select to authenticated using (true)&#x27;, t);
+  end loop;
+end $$;
+alter table news_items enable row level security;
+create policy news_read on news_items for select to authenticated using (user_id is null or user_id = auth.uid());
+alter table signal_results enable row level security;
+create policy results_read on signal_results for select to authenticated
+  using (exists (select 1 from signals s where s.id = signal_id and s.user_id = auth.uid()));
+</pre></details></div></section>
+
+<section class="band soft" id="next"><div class="in"><h2>次は取引記録とカレンダー</h2>
+<table class="stack"><thead><tr><th>段階</th><th>作るもの</th><th>あなたの作業</th></tr></thead><tbody>
+<tr><td>段階2</td><td>取引記録、収支カレンダー、資金管理</td><td>VercelとSupabaseの登録（手順は1つずつ案内します）</td></tr>
+<tr><td>段階3</td><td>成績の分析、CSVの読み込みと書き出し</td><td>MT4／MT5を使っていれば履歴ファイルを1つ</td></tr>
+<tr><td>段階4</td><td>価格、チャート、経済指標、テクニカルの点数</td><td>FREDの無料キー</td></tr>
+<tr><td>段階5</td><td>ニュース分析、総合判定、答え合わせ</td><td>Alpha VantageとAIのキー、AIのモデル選び</td></tr>
+<tr><td>段階6</td><td>スマホとPCの確認、エラー時の確認、使い方の説明</td><td>実際に使って気になった点</td></tr></tbody></table></div></section>
+
+<script>{
+const $=i=>document.getElementById(i),R=160,Y=n=>(n>0?'+':n<0?'-':'')+Math.abs(Math.round(n)).toLocaleString('ja-JP'),S=n=>(n>0?'+':n<0?'-':'')+Math.abs(n).toFixed(1),k=n=>n>0?'up':n<0?'dn':'';
+// サンプルの取引：[日,買い1/売り-1,ロット,エントリー,決済,理由,感情,判定に従った]
+const T=[[1,1,.01,3772,3779.5,'押し目買い','冷静',1],[2,1,.01,3785,3780,'押し目買い','冷静',1],[2,-1,.01,3782,3773,'指標のあと','冷静',1],[3,1,.01,3768,3761,'逆張り','焦り',0],[4,-1,.02,3764,3757.5,'戻り売り','冷静',1],[7,-1,.01,3751,3744,'戻り売り','冷静',1],[8,1,.01,3738,3733,'逆張り','取り返したい',0],[8,1,.01,3734,3729.5,'逆張り','取り返したい',0],[9,-1,.01,3722,3714,'戻り売り','冷静',1],[10,1,.01,3719,3728,'指標のあと','冷静',1],[11,-1,.01,3725,3729,'戻り売り','迷い',1],[14,-1,.01,3712,3701,'戻り売り','冷静',1],[15,1,.01,3698,3692,'逆張り','焦り',0],[16,-1,.02,3690,3685,'レジスタンス','冷静',1],[17,1,.01,3688,3695,'サポート','冷静',1],[18,-1,.01,3676,3680.5,'戻り売り','冷静',1],[21,-1,.01,3668,3654,'戻り売り','冷静',1],[22,1,.02,3611,3605,'逆張り','取り返したい',0],[23,-1,.01,3618,3610.5,'戻り売り','冷静',1],[24,1,.01,3621,3626,'サポート','冷静',1],[28,-1,.01,3618,3606,'戻り売り','冷静',1],[28,1,.01,3598,3594.5,'逆張り','迷い',0]].map(a=>({d:a[0],s:a[1],l:a[2]*10,e:a[3],x:a[4],r:a[5],f:a[6],o:a[7],p:(a[4]-a[3])*a[1]*a[2]*10*R}));
+const sum=a=>a.reduce((s,t)=>s+t.p,0),M=sum(T),TD=sum(T.filter(t=>t.d==28));
+// 判定：仕様書の式どおりに計算
+const N=[['米小売売上高が予想を上回る',-1,3,1,'小売が強い→利上げが続くとの見方→金は利息がつかないので売られやすい','景気後退の不安が強い日は、逆に買われることがあります'],['FRB議長が利上げの継続に前向きな発言',-1,4,3,'利上げ観測→金利とドルが上昇→金には下落要因','市場がすでに予想していた場合は、ほとんど動きません'],['中東で緊張が高まる',1,3,8,'不安の高まり→安全資産を買う動き→金には上昇要因','ドルに資金が集まり、金が上がらないことがあります'],['米PPIは予想どおり',0,3,14,'予想どおりなので織り込み済み→中立','']];
+const cl=(v,m)=>Math.max(-m,Math.min(m,v)),A=40*cl(N.reduce((s,n)=>s+n[1]*n[2]*.5**(n[3]/6),0)/10,1),B=cl(-.30/.5*15,15)+cl(-.02/.1*15,15),C=-10-10+0+5,V=A+B+C;
+$('vd').textContent=V>=70?'強い買い':V>=40?'買い':V<=-70?'強い売り':V<=-40?'売り':'様子見';$('vt').textContent=S(V)+'点（-100〜+100）';$('vd').className='big '+k(V);
+$('why').innerHTML='利上げ観測でニュースは売り寄り<br>ドル指数が前日比+0.30%<br>日足と4時間足がどちらも下向き';
+$('sc').innerHTML=[['ニュース',A,40],['ドルと金利',B,30],['テクニカル',C,30]].map(([n,v,m])=>{const w=Math.abs(v)/m*50;return `<div class="sc"><span>${n}</span><i><u style="width:${w}%;${v<0?'right':'left'}:50%;background:var(--${v<0?'dn':'up'})"></u></i><b class="n">${S(v)}</b></div>`}).join('')+`<div class="row" style="margin-top:4px"><span>合計</span><b class="n">${S(V)}</b></div>`;
+$('news').innerHTML=N.map(n=>`<details class="tr"><summary><span><b>${n[0]}</b><br><span class="m"><span class="${k(n[1])}">${n[1]>0?'▲ 上昇要因':n[1]<0?'▼ 下落要因':'● 中立'}</span>　影響度${n[2]}　${n[3]}時間前</span></span></summary><p>${n[4]}</p>${n[5]?`<p class="m">逆に動く場合：${n[5]}</p>`:''}</details>`).join('');
+$('today').textContent=Y(TD)+'円';$('today').className='n '+k(TD);$('month').textContent=Y(M)+'円';$('month').className='n '+k(M);$('room').textContent=Math.round(300+TD).toLocaleString('ja-JP')+'円';
+const num=i=>parseFloat($(i).value.replace(/[,，]/g,'')),yen=n=>Math.round(n).toLocaleString('ja-JP'),lot=()=>{const[b,r,w,f]=['bal','rsk','slw','fx'].map(num),[oz,mn]=$('acc').value.split(',').map(Number),one=w*oz*f,q=b*r/100/one;if(!(q>0)||!isFinite(q))return $('lot').textContent='数字を入れてください';const l=Math.floor(q/mn+1e-9)*mn,d=mn<.1?2:1;$('lot').innerHTML=l<mn-1e-9?`<b class="dn">この損切り幅では許容リスクを超えます</b><br><span class="m">最小の${mn}ロットでも、損切りで${yen(mn*one)}円の損失（残高の${(mn*one/b*100).toFixed(1)}%）。許容額は${yen(b*r/100)}円</span>`:`<b class="big n">${l.toFixed(d)}ロット</b><br><span class="m">損切りになった場合の損失 ${yen(l*one)}円（許容額 ${yen(b*r/100)}円）</span>`};
+for(const i of['bal','rsk','slw','fx','acc'])$(i).addEventListener('input',lot);lot();
+// カレンダー（2026年12月1日は火曜）
+let D=22;const by=d=>T.filter(t=>t.d==d),mx=Math.max(...T.map(t=>Math.abs(sum(by(t.d)))));
+const cal=()=>{let h=[...'月火水木金土日'].map(x=>`<span>${x}</span>`).join('')+'<span></span>';for(let d=1;d<=31;d++){const a=by(d),p=sum(a);h+=`<button data-d="${d}" id="d${d}" aria-pressed="${d==D}" ${a.length?`style="background:color-mix(in srgb,var(--${p<0?'dn':'up'}) ${Math.round(10+28*Math.abs(p)/mx)}%,var(--p2))"`:''}>${d}<b class="n">${a.length?Y(p).replace(',',''):'&nbsp;'}</b></button>`}$('cal').innerHTML=h;
+const a=by(D);$('day').innerHTML=`<div class="row"><b>12月${D}日</b><b class="n ${k(sum(a))}">${a.length?Y(sum(a))+'円':'取引なし'}</b></div>`+a.map(t=>`<div class="tr"><div class="row"><span>${t.s>0?'買い':'売り'} ${t.l.toFixed(1)}ロット</span><span class="n ${k(t.p)}">${Y(t.p)}円</span></div><div class="n m">${t.e.toFixed(2)} → ${t.x.toFixed(2)}</div><span class="tag">${t.r}</span><span class="tag">${t.f}</span><span class="tag">${t.o?'判定どおり':'判定と違う'}</span></div>`).join('')};
+$('cal').addEventListener('click',e=>{const b=e.target.closest('button');if(b){D=+b.dataset.d;cal();$('d'+D).focus()}});cal();
+const ds=[...new Set(T.map(t=>t.d))];$('cs').innerHTML=`<b class="${k(M)}">${Y(M)}円</b> <span class="m">目標1,000円の${Math.round(M/10)}%</span>`;
+// 成績
+let run=1e4;const E=[[0,1e4],...ds.map(d=>[d,run+=sum(by(d))])];let pk=1e4,dd=0,q=1e4;for(const t of T){q+=t.p;pk=Math.max(pk,q);dd=Math.max(dd,pk-q)}
+const W=T.filter(t=>t.p>0),L=T.filter(t=>t.p<0);
+$('st').innerHTML=[['勝率',Math.round(W.length/T.length*100)+'%',`${T.length}回中${W.length}勝`],['プロフィットファクター',(sum(W)/-sum(L)).toFixed(2),'利益の合計÷損失の合計'],['平均利益',Y(sum(W)/W.length)+'円',''],['平均損失',Y(sum(L)/L.length)+'円',''],['最大ドローダウン',Math.round(dd).toLocaleString('ja-JP')+'円','一番高い残高からの落ち込み'],['期待値',Y(M/T.length)+'円','1回あたり']].map(x=>`<div><h4>${x[0]}</h4><b class="n">${x[1]}</b><span class="m">${x[2]}</span></div>`).join('');
+const bars=(a)=>{const m=Math.max(...a.map(x=>Math.abs(x[1])));return a.map(([n,v])=>`<div class="sc" style="grid-template-columns:5.6em 1fr 4.6em"><span>${n}</span><i><u style="width:${Math.abs(v)/m*50}%;${v<0?'right':'left'}:50%;background:var(--${v<0?'dn':'up'})"></u></i><b class="n">${Y(v)}</b></div>`).join('')};
+$('wd').innerHTML=bars([...'月火水木金'].map((n,i)=>[n,sum(T.filter(t=>t.d%7==i))]));
+$('fl').innerHTML=bars([['従った',sum(T.filter(t=>t.o))],['従わない',sum(T.filter(t=>!t.o))]]);
+let P=[];const eq=()=>{const w=$('eq').clientWidth;if(!w)return;const h=170,lo=Math.floor(Math.min(...E.map(e=>e[1]))/200)*200,hi=Math.ceil(Math.max(...E.map(e=>e[1]))/200)*200,x=d=>54+d/28*(w-66),y=v=>h-24-(v-lo)/(hi-lo)*(h-38);P=E.map(e=>[x(e[0]),y(e[1]),...e]);let g='';for(let v=lo;v<=hi;v+=(hi-lo)/2)g+=`<line x1="54" x2="${w-12}" y1="${y(v)}" y2="${y(v)}" stroke="#3a3f44"/><text x="48" y="${y(v)+4}" text-anchor="end">${v.toLocaleString('ja-JP')}</text>`;
+$('eq').innerHTML=`<g fill="#aeb0ab" font-size="12">${g}${[7,14,21,28].map(d=>`<text x="${x(d)}" y="${h-5}" text-anchor="middle">${d}日</text>`).join('')}</g><polyline points="${P.map(p=>p[0]+','+p[1]).join(' ')}" fill="none" stroke="#f3dc92" stroke-width="2" stroke-linejoin="round"/><line id="ch" y1="8" y2="${h-24}" stroke="#aeb0ab" visibility="hidden"/><circle id="dot" r="5" fill="#f3dc92" stroke="#212428" stroke-width="2" cx="${P.at(-1)[0]}" cy="${P.at(-1)[1]}"/>`;show(P.at(-1),0)},show=(p,c)=>{$('tip').textContent=`${p[2]?'12月'+p[2]+'日':'月初'}　${Math.round(p[3]).toLocaleString('ja-JP')}円`;$('dot').setAttribute('cx',p[0]);$('dot').setAttribute('cy',p[1]);$('ch').setAttribute('x1',p[0]);$('ch').setAttribute('x2',p[0]);$('ch').setAttribute('visibility',c?'visible':'hidden')};
+$('eq').addEventListener('pointermove',e=>{const x=e.clientX-$('eq').getBoundingClientRect().left;if(P.length)show(P.reduce((a,b)=>Math.abs(b[0]-x)<Math.abs(a[0]-x)?b:a),1)});$('eq').addEventListener('pointerleave',()=>P.length&&show(P.at(-1),0));
+const roE=new ResizeObserver(eq);roE.observe($('eq'));
+const kv=a=>a.map(x=>`<div class="row tr"><span>${x[0]}</span><b class="n">${x[1]}</b></div>`).join('');
+$('s1').innerHTML=kv([['取引スタイル','未定'],['口座通貨','円'],['初期残高','10,000円'],['口座タイプ','マイクロ'],['1ロット','1オンス'],['日付の区切り','日本時間0時']]);$('s2').innerHTML=kv([['1回の許容リスク','1%'],['1日の損失上限','3%'],['連敗ストップ','3連敗'],['1日の最大取引数','5回'],['月間目標','1,000円']]);
+const I=['M3 11l9-7 9 7v9H3zM10 20v-6h4v6','M4 20V10M10 20V4M16 20v-8M21 20H2','M4 6h16v14H4zM4 10h16M8 3v4M16 3v4','M3 17l6-6 4 4 8-9','M4 7h16M4 12h16M4 17h16M9 5v4M15 10v4M8 15v4'],go=i=>{for(let j=0;j<5;j++)$('v'+j).hidden=j!=i;[...$('nav').children].forEach((b,j)=>b.setAttribute('aria-current',j==i))};
+$('nav').innerHTML=['ホーム','分析','カレンダー','成績','設定'].map((n,i)=>`<button id="t${i}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${I[i]}"/></svg>${n}</button>`).join('');[...$('nav').children].forEach((b,i)=>b.addEventListener('click',()=>go(i)));go(0);
+const size=p=>{$('hg').classList.toggle('pc',p);$('pc').setAttribute('aria-pressed',p);$('sp').setAttribute('aria-pressed',!p)};$('pc').addEventListener('click',()=>size(true));$('sp').addEventListener('click',()=>size(false));
+// AI費用：1日40記事×22日、入力500・出力300トークン
+const nA=40*22,AI=[['Claude Haiku 5.5',.1,.5],['Claude Sonnet 5.6',2,10],['Claude Opus 5.6',4,20]].map(([n,i,o])=>[n,nA*(500*i+300*o)/1e6]),am=AI[2][1];
+$('ai').innerHTML=AI.map(([n,c])=>`<div>${n}<span><i style="width:${c/am*100}%"></i>約${(Math.round(c*162.6/10)*10||0).toLocaleString('ja-JP')}円／月</span></div>`).join('');
+$('cp').addEventListener('click',()=>navigator.clipboard.writeText($('sql').textContent).then(()=>$('cp').textContent='コピーしました',()=>$('cp').textContent='コピーできませんでした'));
+}</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body></html>

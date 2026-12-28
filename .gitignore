@@ -1,0 +1,18 @@
+# 鍵やパスワード
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# インストールしたもの・ビルド結果
+node_modules/
+.next/
+out/
+dist/
+build/
+coverage/
+.vercel/
+supabase/.temp/
+*.log
+.DS_Store
