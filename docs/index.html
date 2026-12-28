@@ -46,7 +46,7 @@ pre{background:var(--p);color:var(--t);padding:16px;border-radius:8px;font:13px/
 <div class="band hero"><div class="in hg" id="hg"><div>
 <h1>データ代0円で作れる見込み</h1>
 <p>XAUUSDトレード支援アプリの段階1です。アプリの画面は触れます。タブの切り替え、カレンダーの日付、ロット計算を試してください。</p>
-<ul class="facts"><li><b>月0円</b><span>公開場所、データベース、価格、経済指標。AIのニュース分析だけ使った分の料金がかかります</span></li><li><b>1か所で取得</b><span>金の価格、ドル指数、USDJPY、経済指標を、登録なしのAPIから取れることを実際に確認しました</span></li><li><b>12項目合格</b><span>データベース設計は、損益計算とアクセス制限のテストを通しました</span></li></ul>
+<ul class="facts"><li><b>月0円</b><span>公開場所、データベース、価格、経済指標。AIのニュース分析だけ使った分の料金がかかります</span></li><li><b>1か所で取得</b><span>金の価格、ドル指数、USDJPY、経済指標を、登録なしのAPIから取れることを実際に確認しました</span></li><li><b>14項目合格</b><span>データベース設計は、分割決済とアクセス制限のテストを通しました</span></li></ul>
 <div class="sw" role="group" aria-label="画面の大きさ"><button id="sp" aria-pressed="true">スマホ</button><button id="pc" aria-pressed="false">PC</button></div>
 </div>
 <div class="dev"><div class="app"><header>ゴールド手帳（仮）<span>サンプル（架空の数字）</span></header>
@@ -67,17 +67,16 @@ pre{background:var(--p);color:var(--t);padding:16px;border-radius:8px;font:13px/
 <div class="view" id="v4" hidden><div class="c"><h4>口座</h4><div id="s1"></div></div><div class="c"><h4>ルール</h4><div id="s2"></div></div><div class="c wide"><h4>データ</h4><p>CSVの読み込みと書き出し、全データの保存と復元、サンプルの一括削除、判定の配点の変更をここに置きます。</p></div></div>
 <nav id="nav" aria-label="アプリの画面"></nav></div></div>
 </div></div>
-<nav class="jump scroll" aria-label="このページの内容"><a href="#risk">残高とリスク</a><a href="#ask">決めてほしいこと</a><a href="#data">データの取得先</a><a href="#found">見つけた問題</a><a href="#cost">費用</a><a href="#db">データベース</a><a href="#next">今後の段階</a></nav>
+<nav class="jump scroll" aria-label="このページの内容"><a href="#risk">残高とリスク</a><a href="#data">データの取得先</a><a href="#found">見つけた問題</a><a href="#cost">費用</a><a href="#db">データベース</a><a href="#next">今後の段階</a></nav>
 
 <section class="band" id="risk"><div class="in"><h2>残高1万円なら、マイクロ口座が前提</h2>
-<p>1回の取引で損切りになったときの損失です。損切り幅は、2026年12月28日の1時間足の値動き（ATR 14.0ドル）の1.5倍、21ドルで計算しました。</p>
-<div class="cost"><div>スタンダード 0.01ロット<span><i style="width:100%"></i>3,416円（34%）</span></div><div>マイクロ 0.1ロット<span><i style="width:10%"></i>342円（3.4%）</span></div><div>マイクロ 0.01ロット<span><i style="width:1%"></i>34円（0.3%）</span></div></div>
-<p>スタンダード口座だと、3回続けて負けると残高がほぼなくなります。リスク1%（100円）を守れるのは、マイクロ口座で0.01ロットから注文できる場合だけです。</p>
-<p>マイクロ口座の最小ロットは、解説サイトによって0.1と0.01に分かれています。XM公式のページはこちらから開けなかったため、MT4／MT5の銘柄「GOLDmicro」の仕様で確認してください。アプリの初期値は、厳しいほうの0.1にしました。</p></div></section>
-<section class="band" id="ask" style="padding-top:0"><div class="in"><h2>段階2の前に決めてほしいこと</h2><ol class="ask">
-<li><h3>1回の取引を持つ時間</h3><p>数分、数時間、数日のどれに近いですか。数日なら、損切り幅を日足（約135ドル）で考えるので、0.1ロットでも損失は約2,200円、残高の22%になります。</p></li>
-<li><h3>コードの保存場所</h3><p>GitHubに非公開のリポジトリを作るのがおすすめです。今の作業場所は一時的なもので、保存しないと消えます。</p></li>
-<li><h3>AIのモデル</h3><p>段階5まで決めなくて大丈夫です。安いモデルなら月30円ほど、性能重視なら月1,100円ほどの見込みです。</p></li></ol></div></section>
+<p>数時間から数日持つ場合に、1回の損切りで失う金額です。2026年12月28日の値動きをもとに、数時間は4時間足のATRの1.5倍（39ドル）、数日は日足のATRの1.5倍（135ドル）を損切り幅にしました。</p>
+<table class="stack"><thead><tr><th>注文するロット</th><th>数時間持つ</th><th>数日持つ</th></tr></thead><tbody>
+<tr><td>スタンダード 0.01</td><td>約6,400円（残高の64%）</td><td>約21,900円（残高を超える）</td></tr>
+<tr><td>マイクロ 0.1</td><td>約640円（6.4%）</td><td>約2,200円（22%）</td></tr>
+<tr><td>マイクロ 0.01</td><td>約64円（0.6%）</td><td>約220円（2.2%）</td></tr></tbody></table>
+<p style="margin-top:18px">リスク1%（100円）を守れるのは、マイクロ口座で0.01ロットから注文でき、数時間で終える取引だけです。数日持つなら、0.01ロットでも残高が約22,000円必要です。</p>
+<p>マイクロ口座の最小ロットは、解説サイトによって0.1と0.01に分かれています。MT4／MT5の銘柄「GOLDmicro」の仕様で確認してください。アプリの初期値は、厳しいほうの0.1です。</p></div></section>
 
 <section class="band soft" id="data"><div class="in"><h2>価格はbiquote、金利はFREDから取る</h2>
 <p>2026年12月28日に、公式ページの記載と実際の応答を確認した結果です。</p>
@@ -100,210 +99,10 @@ pre{background:var(--p);color:var(--t);padding:16px;border-radius:8px;font:13px/
 <p>1記事あたり入力500、出力300トークン、1ドル162.6円として計算しました。実際の額は記事の長さで変わります。1日の利用回数に上限をつけるので、使いすぎは防げます。Vercelの無料プランは個人の非商用に限られるため、他の人に有料で使わせる場合は見直しが必要です。</p></div></section>
 
 <section class="band" id="db"><div class="in"><h2>記録は本人だけが見られ、判定は消せない</h2>
-<div class="two fix"><div><h3>取引の記録</h3><p>設定、取引、決済、チャート画像、入出金、1日のメモ。決済を取引と分けたので、分割決済ができます。</p></div><div><h3>市場のデータ</h3><p>足、実質利回り、経済指標、ニュース。サーバーだけが書き込み、保存して使い回します。</p></div><div><h3>判定と答え合わせ</h3><p>配点の設定、判定、1・4・24時間後の結果。数日持つ場合は24・72・120時間後に変えられます。変更と削除はデータベースが拒否します。</p></div><div><h3>テストした内容</h3><p>仕様書のテスト1〜3の損益（+85、−30、合計+55ドル）、分割決済の円換算、日付の区切り2種類、決済ロットの超過、判定の変更と削除、他人のデータの読み書き。</p></div></div>
-<details style="margin-top:18px"><summary><b>データベースの設計図（SQL）を見る</b></summary><button class="btn" id="cp">コピー</button><pre id="sql" tabindex="0">-- XAUUSD トレード支援アプリ：データベース設計（Supabase / PostgreSQL）
--- 時刻はすべてUTC(timestamptz)で保存し、表示するときに日本時間へ変換する。
--- 利用者が書き込むテーブルは、行レベルセキュリティ(RLS)で本人だけが読み書きできる。
+<div class="two fix"><div><h3>取引の記録</h3><p>設定、取引、決済、チャート画像、入出金、1日のメモ。決済を取引と分けたので、分割決済ができます。</p></div><div><h3>市場のデータ</h3><p>足、実質利回り、経済指標、ニュース。サーバーだけが書き込み、保存して使い回します。</p></div><div><h3>判定と答え合わせ</h3><p>配点の設定、判定、1・4・24時間後の結果。数日持つ場合は24・72・120時間後に変えられます。変更と削除はデータベースが拒否します。</p></div><div><h3>テストした内容</h3><p>分割決済、決済ロットの超過、判定の変更と削除、他人のデータの読み書き、ログインしていない人の拒否。損益の計算はアプリ側で別にテストしています。</p></div></div>
+<p style="margin-top:18px"><a href="https://github.com/ggggg117/xauusd/blob/main/supabase/schema.sql">データベースの設計図（SQL）をGitHubで見る</a></p></div></section>
 
--- 1. 設定 ------------------------------------------------------------
-create table settings (
-  user_id uuid primary key references auth.users on delete cascade,
-  trade_style text not null default &#x27;day&#x27; check (trade_style in (&#x27;scalp&#x27;,&#x27;day&#x27;,&#x27;swing&#x27;)),
-  account_currency text not null default &#x27;JPY&#x27; check (account_currency in (&#x27;JPY&#x27;,&#x27;USD&#x27;)),
-  initial_balance numeric(16,2) not null default 10000 check (initial_balance &gt; 0),
-  contract_size numeric(12,4) not null default 1 check (contract_size &gt; 0),
-  min_lot numeric(8,4) not null default 0.1 check (min_lot &gt; 0),
-  -- 初期値はマイクロ口座(1ロット=1オンス)。スタンダード口座は 100 と 0.01
-  risk_pct numeric(5,2) not null default 1 check (risk_pct &gt; 0 and risk_pct &lt;= 100),
-  daily_loss_pct numeric(5,2) not null default 3 check (daily_loss_pct &gt; 0 and daily_loss_pct &lt;= 100),
-  max_loss_streak int not null default 3 check (max_loss_streak &gt; 0),
-  max_trades_per_day int not null default 5 check (max_trades_per_day &gt; 0),
-  monthly_goal numeric(16,2),
-  day_boundary text not null default &#x27;jst_midnight&#x27; check (day_boundary in (&#x27;jst_midnight&#x27;,&#x27;ny_close&#x27;)),
-  ai_daily_limit int not null default 20 check (ai_daily_limit &gt;= 0),
-  updated_at timestamptz not null default now()
-);
-
--- 2. 取引（1つのポジション）と決済（分割決済に対応） ------------------
-create table trades (
-  id uuid primary key default gen_random_uuid(),
-  user_id uuid not null references auth.users on delete cascade,
-  side smallint not null check (side in (1,-1)),          -- 買い=1 / 売り=-1
-  lots numeric(10,4) not null check (lots &gt; 0),
-  contract_size numeric(12,4) not null check (contract_size &gt; 0), -- 当時の値を残す
-  entry_at timestamptz not null,
-  entry_price numeric(12,3) not null check (entry_price &gt; 0),
-  stop_loss numeric(12,3), take_profit numeric(12,3),
-  reason_tags text[] not null default &#x27;{}&#x27;,
-  emotion_tags text[] not null default &#x27;{}&#x27;,
-  followed_rules boolean,
-  reflection text,
-  signal_id uuid,                                         -- エントリー時の判定
-  source text not null default &#x27;manual&#x27; check (source in (&#x27;manual&#x27;,&#x27;csv&#x27;)),
-  broker_ticket text,
-  created_at timestamptz not null default now(),
-  unique (user_id, broker_ticket)                         -- 二重取り込みの防止
-);
-
-create table trade_exits (
-  id uuid primary key default gen_random_uuid(),
-  trade_id uuid not null references trades on delete cascade,
-  user_id uuid not null references auth.users on delete cascade,
-  exit_at timestamptz not null,
-  exit_price numeric(12,3) not null check (exit_price &gt; 0),
-  lots numeric(10,4) not null check (lots &gt; 0),
-  commission_usd numeric(12,2) not null default 0,        -- 払った額を正の数で
-  swap_usd numeric(12,2) not null default 0,              -- 受取は正、支払は負
-  usdjpy numeric(10,4) check (usdjpy &gt; 0),
-  pnl_override numeric(16,2)                              -- 口座通貨での手入力
-);
-
-create table trade_images (
-  id uuid primary key default gen_random_uuid(),
-  trade_id uuid not null references trades on delete cascade,
-  user_id uuid not null references auth.users on delete cascade,
-  storage_path text not null
-);
-
--- 決済ロットの合計がエントリーのロットを超えないようにする
-create function check_exit_lots() returns trigger language plpgsql as $$
-declare total numeric; entry numeric;
-begin
-  select lots into entry from trades where id = new.trade_id for update;
-  select coalesce(sum(lots),0) into total from trade_exits where trade_id = new.trade_id and id &lt;&gt; new.id;
-  if total + new.lots &gt; entry then
-    raise exception &#x27;決済ロットの合計(%)がエントリー(%)を超えています&#x27;, total + new.lots, entry;
-  end if;
-  return new;
-end $$;
-create trigger trade_exits_lots before insert or update on trade_exits
-  for each row execute function check_exit_lots();
-
--- 3. 入出金と、1日のメモ ---------------------------------------------
-create table cash_flows (
-  id uuid primary key default gen_random_uuid(),
-  user_id uuid not null references auth.users on delete cascade,
-  at timestamptz not null, amount numeric(16,2) not null check (amount &lt;&gt; 0), note text
-);
-create table day_notes (
-  user_id uuid not null references auth.users on delete cascade,
-  day date not null, body text not null, primary key (user_id, day)
-);
-
--- 4. 市場データ（サーバーだけが書き込む） ----------------------------
-create table price_bars (
-  symbol text not null, timeframe text not null check (timeframe in (&#x27;1h&#x27;,&#x27;4h&#x27;,&#x27;1d&#x27;)),
-  open_at timestamptz not null,
-  open numeric(12,4) not null, high numeric(12,4) not null, low numeric(12,4) not null, close numeric(12,4) not null,
-  source text not null, fetched_at timestamptz not null default now(),
-  primary key (symbol, timeframe, open_at),
-  check (high &gt;= greatest(open,close) and low &lt;= least(open,close))
-);
-create table macro_values (
-  series text not null, day date not null, value numeric(12,4) not null,
-  source text not null, fetched_at timestamptz not null default now(), primary key (series, day)
-);
-create table economic_events (
-  id text primary key, at timestamptz not null, exact_time boolean not null default true,
-  name text not null, country text not null, impact smallint not null check (impact between 1 and 5),
-  previous numeric, forecast numeric, actual numeric, unit text,
-  source text not null, fetched_at timestamptz not null default now()
-);
-create table news_items (
-  id uuid primary key default gen_random_uuid(),
-  user_id uuid references auth.users on delete cascade,   -- 自分で貼り付けた記事だけ入る
-  event_key text,                                         -- 同じ出来事をまとめる印
-  title text not null, url text, publisher text, published_at timestamptz not null,
-  summary text, direction text check (direction in (&#x27;up&#x27;,&#x27;neutral&#x27;,&#x27;down&#x27;,&#x27;unknown&#x27;)),
-  impact smallint check (impact between 1 and 5),
-  reasoning text, counter_case text, analyzed_at timestamptz, ai_model text
-);
-create unique index news_url_shared on news_items (url) where user_id is null;
-
--- 5. 判定と答え合わせ（追加だけできる。変更・削除はできない） --------
-create table score_configs (
-  id uuid primary key default gen_random_uuid(),
-  user_id uuid not null references auth.users on delete cascade,
-  config jsonb not null, created_at timestamptz not null default now()
-);
-create table signals (
-  id uuid primary key default gen_random_uuid(),
-  user_id uuid not null references auth.users on delete cascade,
-  config_id uuid not null references score_configs,
-  at timestamptz not null default now(), expires_at timestamptz not null,
-  price numeric(12,3) not null, atr_1h numeric(12,4) not null check (atr_1h &gt; 0),
-  score_a numeric(6,2), score_b numeric(6,2), score_c numeric(6,2), total numeric(6,2),
-  verdict text not null check (verdict in (&#x27;strong_buy&#x27;,&#x27;buy&#x27;,&#x27;wait&#x27;,&#x27;sell&#x27;,&#x27;strong_sell&#x27;)),
-  wait_reason text, is_reference boolean not null default false,
-  reasons jsonb not null, breakdown jsonb not null
-);
-create table signal_results (
-  signal_id uuid not null references signals,
-  horizon_h smallint not null check (horizon_h in (1,4,24,72,120)), -- 数日持つ場合は24・72・120で評価
-  evaluated_at timestamptz not null, price numeric(12,3) not null,
-  outcome text not null check (outcome in (&#x27;hit&#x27;,&#x27;miss&#x27;,&#x27;draw&#x27;,&#x27;not_scored&#x27;)),
-  always_buy_outcome text not null check (always_buy_outcome in (&#x27;hit&#x27;,&#x27;miss&#x27;,&#x27;draw&#x27;)),
-  primary key (signal_id, horizon_h)
-);
-alter table trades add foreign key (signal_id) references signals;
-
-create function forbid_change() returns trigger language plpgsql as $$
-begin raise exception &#x27;保存した判定は変更・削除できません&#x27;; end $$;
-create trigger signals_locked before update or delete on signals for each row execute function forbid_change();
-create trigger results_locked before update or delete on signal_results for each row execute function forbid_change();
-
-create table ai_usage (
-  user_id uuid not null references auth.users on delete cascade,
-  day date not null, calls int not null default 0, primary key (user_id, day)
-);
-
--- 6. 損益の計算 ------------------------------------------------------
-create view exit_pnl with (security_invoker = true) as
-select e.id, e.trade_id, e.user_id, e.exit_at, e.lots,
-  case s.day_boundary
-    when &#x27;ny_close&#x27; then ((e.exit_at at time zone &#x27;America/New_York&#x27;) + interval &#x27;7 hours&#x27;)::date
-    else (e.exit_at at time zone &#x27;Asia/Tokyo&#x27;)::date end as day,
-  x.usd as pnl_usd,
-  coalesce(e.pnl_override, round(case s.account_currency when &#x27;JPY&#x27; then x.usd * e.usdjpy else x.usd end, 2)) as pnl
-from trade_exits e
-join trades t on t.id = e.trade_id
-join settings s on s.user_id = e.user_id
-cross join lateral (select round((e.exit_price - t.entry_price) * e.lots * t.contract_size * t.side
-  - e.commission_usd + e.swap_usd, 2) as usd) x;
-
-create view daily_pnl with (security_invoker = true) as
-select user_id, day, sum(pnl) as pnl, count(distinct trade_id) as trades from exit_pnl group by user_id, day;
-
--- 7. 索引とアクセス制限 ----------------------------------------------
-create index on trades (user_id, entry_at desc);
-create index on trade_exits (user_id, exit_at desc);
-create index on trade_exits (trade_id);
-create index on news_items (published_at desc);
-create index on economic_events (at);
-create index on signals (user_id, at desc);
-
-do $$ declare t text; begin
-  foreach t in array array[&#x27;settings&#x27;,&#x27;trades&#x27;,&#x27;trade_exits&#x27;,&#x27;trade_images&#x27;,&#x27;cash_flows&#x27;,&#x27;day_notes&#x27;] loop
-    execute format(&#x27;alter table %I enable row level security&#x27;, t);
-    execute format(&#x27;create policy own on %I for all to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid())&#x27;, t);
-  end loop;
-  foreach t in array array[&#x27;score_configs&#x27;,&#x27;signals&#x27;,&#x27;ai_usage&#x27;] loop
-    execute format(&#x27;alter table %I enable row level security&#x27;, t);
-    execute format(&#x27;create policy own_read on %I for select to authenticated using (user_id = auth.uid())&#x27;, t);
-  end loop;
-  foreach t in array array[&#x27;price_bars&#x27;,&#x27;macro_values&#x27;,&#x27;economic_events&#x27;] loop
-    execute format(&#x27;alter table %I enable row level security&#x27;, t);
-    execute format(&#x27;create policy read_all on %I for select to authenticated using (true)&#x27;, t);
-  end loop;
-end $$;
-alter table news_items enable row level security;
-create policy news_read on news_items for select to authenticated using (user_id is null or user_id = auth.uid());
-alter table signal_results enable row level security;
-create policy results_read on signal_results for select to authenticated
-  using (exists (select 1 from signals s where s.id = signal_id and s.user_id = auth.uid()));
-</pre></details></div></section>
-
-<section class="band soft" id="next"><div class="in"><h2>次は取引記録とカレンダー</h2>
+<section class="band soft" id="next"><div class="in"><h2>段階2から本物のアプリを作る</h2>
 <table class="stack"><thead><tr><th>段階</th><th>作るもの</th><th>あなたの作業</th></tr></thead><tbody>
 <tr><td>段階2</td><td>取引記録、収支カレンダー、資金管理</td><td>VercelとSupabaseの登録（手順は1つずつ案内します）</td></tr>
 <tr><td>段階3</td><td>成績の分析、CSVの読み込みと書き出し</td><td>MT4／MT5を使っていれば履歴ファイルを1つ</td></tr>
@@ -351,7 +150,6 @@ const size=p=>{$('hg').classList.toggle('pc',p);$('pc').setAttribute('aria-press
 // AI費用：1日40記事×22日、入力500・出力300トークン
 const nA=40*22,AI=[['Claude Haiku 5.5',.1,.5],['Claude Sonnet 5.6',2,10],['Claude Opus 5.6',4,20]].map(([n,i,o])=>[n,nA*(500*i+300*o)/1e6]),am=AI[2][1];
 $('ai').innerHTML=AI.map(([n,c])=>`<div>${n}<span><i style="width:${c/am*100}%"></i>約${(Math.round(c*162.6/10)*10||0).toLocaleString('ja-JP')}円／月</span></div>`).join('');
-$('cp').addEventListener('click',()=>navigator.clipboard.writeText($('sql').textContent).then(()=>$('cp').textContent='コピーしました',()=>$('cp').textContent='コピーできませんでした'));
 }</script>
 <script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
 </body></html>

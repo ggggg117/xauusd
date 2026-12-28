@@ -1,11 +1,13 @@
 -- XAUUSD トレード支援アプリ：データベース設計（Supabase / PostgreSQL）
+-- 使い方：Supabaseの SQL Editor に全文を貼り付けて、新しいプロジェクトで1回だけ実行する。
+-- 損益の計算は lib/calc.ts に一本化し、ここでは行わない。
 -- 時刻はすべてUTC(timestamptz)で保存し、表示するときに日本時間へ変換する。
 -- 利用者が書き込むテーブルは、行レベルセキュリティ(RLS)で本人だけが読み書きできる。
 
 -- 1. 設定 ------------------------------------------------------------
 create table settings (
   user_id uuid primary key references auth.users on delete cascade,
-  trade_style text not null default 'day' check (trade_style in ('scalp','day','swing')),
+  trade_style text not null default 'both' check (trade_style in ('hours','days','both')),
   account_currency text not null default 'JPY' check (account_currency in ('JPY','USD')),
   initial_balance numeric(16,2) not null default 10000 check (initial_balance > 0),
   contract_size numeric(12,4) not null default 1 check (contract_size > 0),
@@ -17,6 +19,8 @@ create table settings (
   max_trades_per_day int not null default 5 check (max_trades_per_day > 0),
   monthly_goal numeric(16,2),
   day_boundary text not null default 'jst_midnight' check (day_boundary in ('jst_midnight','ny_close')),
+  reason_tags text[] not null default '{}',
+  emotion_tags text[] not null default '{}',
   ai_daily_limit int not null default 20 check (ai_daily_limit >= 0),
   updated_at timestamptz not null default now()
 );
@@ -28,13 +32,14 @@ create table trades (
   side smallint not null check (side in (1,-1)),          -- 買い=1 / 売り=-1
   lots numeric(10,4) not null check (lots > 0),
   contract_size numeric(12,4) not null check (contract_size > 0), -- 当時の値を残す
+  hold text not null default 'hours' check (hold in ('hours','days')), -- 持つ予定の長さ
   entry_at timestamptz not null,
   entry_price numeric(12,3) not null check (entry_price > 0),
   stop_loss numeric(12,3), take_profit numeric(12,3),
   reason_tags text[] not null default '{}',
   emotion_tags text[] not null default '{}',
   followed_rules boolean,
-  reflection text,
+  reflection text not null default '',
   signal_id uuid,                                         -- エントリー時の判定
   source text not null default 'manual' check (source in ('manual','csv')),
   broker_ticket text,
@@ -67,6 +72,7 @@ create function check_exit_lots() returns trigger language plpgsql as $$
 declare total numeric; entry numeric;
 begin
   select lots into entry from trades where id = new.trade_id for update;
+  if entry is null then raise exception '取引が見つかりません'; end if;
   select coalesce(sum(lots),0) into total from trade_exits where trade_id = new.trade_id and id <> new.id;
   if total + new.lots > entry then
     raise exception '決済ロットの合計(%)がエントリー(%)を超えています', total + new.lots, entry;
@@ -76,11 +82,34 @@ end $$;
 create trigger trade_exits_lots before insert or update on trade_exits
   for each row execute function check_exit_lots();
 
+-- 取引と決済をまとめて保存する（途中で失敗したら、どちらも保存しない）
+create function save_trade(t jsonb) returns void language plpgsql security invoker set search_path = public as $$
+declare tid uuid := (t->>'id')::uuid; uid uuid := auth.uid();
+begin
+  if uid is null then raise exception 'ログインが必要です'; end if;
+  delete from trade_exits where trade_id = tid;
+  insert into trades (id, user_id, side, lots, contract_size, hold, entry_at, entry_price, stop_loss, take_profit,
+                      reason_tags, emotion_tags, followed_rules, reflection, created_at)
+  select tid, uid, x.side, x.lots, x.contract_size, x.hold, x.entry_at, x.entry_price, x.stop_loss, x.take_profit,
+         x.reason_tags, x.emotion_tags, x.followed_rules, x.reflection, coalesce(x.created_at, now())
+  from jsonb_to_record(t) as x(side smallint, lots numeric, contract_size numeric, hold text, entry_at timestamptz,
+    entry_price numeric, stop_loss numeric, take_profit numeric, reason_tags text[], emotion_tags text[],
+    followed_rules boolean, reflection text, created_at timestamptz)
+  on conflict (id) do update set side = excluded.side, lots = excluded.lots, contract_size = excluded.contract_size,
+    hold = excluded.hold, entry_at = excluded.entry_at, entry_price = excluded.entry_price,
+    stop_loss = excluded.stop_loss, take_profit = excluded.take_profit, reason_tags = excluded.reason_tags,
+    emotion_tags = excluded.emotion_tags, followed_rules = excluded.followed_rules, reflection = excluded.reflection;
+  insert into trade_exits (id, trade_id, user_id, exit_at, exit_price, lots, commission_usd, swap_usd, usdjpy, pnl_override)
+  select x.id, tid, uid, x.exit_at, x.exit_price, x.lots, x.commission_usd, x.swap_usd, x.usdjpy, x.pnl_override
+  from jsonb_to_recordset(t->'exits') as x(id uuid, exit_at timestamptz, exit_price numeric, lots numeric,
+    commission_usd numeric, swap_usd numeric, usdjpy numeric, pnl_override numeric);
+end $$;
+
 -- 3. 入出金と、1日のメモ ---------------------------------------------
 create table cash_flows (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references auth.users on delete cascade,
-  at timestamptz not null, amount numeric(16,2) not null check (amount <> 0), note text
+  at timestamptz not null, amount numeric(16,2) not null check (amount <> 0), note text not null default ''
 );
 create table day_notes (
   user_id uuid not null references auth.users on delete cascade,
@@ -154,24 +183,7 @@ create table ai_usage (
   day date not null, calls int not null default 0, primary key (user_id, day)
 );
 
--- 6. 損益の計算 ------------------------------------------------------
-create view exit_pnl with (security_invoker = true) as
-select e.id, e.trade_id, e.user_id, e.exit_at, e.lots,
-  case s.day_boundary
-    when 'ny_close' then ((e.exit_at at time zone 'America/New_York') + interval '7 hours')::date
-    else (e.exit_at at time zone 'Asia/Tokyo')::date end as day,
-  x.usd as pnl_usd,
-  coalesce(e.pnl_override, round(case s.account_currency when 'JPY' then x.usd * e.usdjpy else x.usd end, 2)) as pnl
-from trade_exits e
-join trades t on t.id = e.trade_id
-join settings s on s.user_id = e.user_id
-cross join lateral (select round((e.exit_price - t.entry_price) * e.lots * t.contract_size * t.side
-  - e.commission_usd + e.swap_usd, 2) as usd) x;
-
-create view daily_pnl with (security_invoker = true) as
-select user_id, day, sum(pnl) as pnl, count(distinct trade_id) as trades from exit_pnl group by user_id, day;
-
--- 7. 索引とアクセス制限 ----------------------------------------------
+-- 6. 索引とアクセス制限 ----------------------------------------------
 create index on trades (user_id, entry_at desc);
 create index on trade_exits (user_id, exit_at desc);
 create index on trade_exits (trade_id);
@@ -198,3 +210,19 @@ create policy news_read on news_items for select to authenticated using (user_id
 alter table signal_results enable row level security;
 create policy results_read on signal_results for select to authenticated
   using (exists (select 1 from signals s where s.id = signal_id and s.user_id = auth.uid()));
+
+-- 表ごとの権限。ログインしていない人(anon)には何も許可しない
+grant usage on schema public to authenticated, service_role;
+revoke all on all tables in schema public from anon, authenticated;
+grant select, insert, update, delete on settings, trades, trade_exits, trade_images, cash_flows, day_notes to authenticated;
+grant select on price_bars, macro_values, economic_events, news_items, score_configs, signals, signal_results, ai_usage to authenticated;
+grant all on all tables in schema public to service_role;
+revoke execute on function save_trade(jsonb) from public, anon;
+grant execute on function save_trade(jsonb) to authenticated;
+
+-- 7. チャート画像の置き場所（非公開。自分のフォルダだけ読み書きできる） --
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('charts', 'charts', false, 5242880, array['image/jpeg']);
+create policy charts_own on storage.objects for all to authenticated
+  using (bucket_id = 'charts' and (storage.foldername(name))[1] = auth.uid()::text)
+  with check (bucket_id = 'charts' and (storage.foldername(name))[1] = auth.uid()::text);

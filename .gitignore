@@ -16,3 +16,5 @@ coverage/
 supabase/.temp/
 *.log
 .DS_Store
+next-env.d.ts
+*.tsbuildinfo
